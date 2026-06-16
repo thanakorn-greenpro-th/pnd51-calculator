@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>เครื่องมือคำนวณ ภ.ง.ด.51 — วันยื่น + ประมาณการภาษีครึ่งปี | Greenpro KSP</title>
+<style>
+  :root{
+    --green:#1a7a4c; --green-d:#13603b; --green-l:#e7f4ec;
+    --ink:#1f2a26; --muted:#5e6e67; --line:#dce5e0; --bg:#f4f8f6;
+    --warn-bg:#fff4e5; --warn-bd:#f0b657; --warn-ink:#8a5b00;
+    --ok-bg:#e7f6ec; --ok-bd:#54b274; --ok-ink:#1a6b3c;
+    --bad-bg:#fdecec; --bad-bd:#e07a7a; --bad-ink:#a32626;
+  }
+  *{box-sizing:border-box}
+  body{font-family:"Sukhumvit Set","Noto Sans Thai",-apple-system,"Segoe UI",Tahoma,sans-serif;
+    margin:0;background:var(--bg);color:var(--ink);line-height:1.6;font-size:16px}
+  .wrap{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+  header.hd{text-align:center;padding:24px 0 8px}
+  header.hd h1{font-size:1.45rem;margin:0 0 6px;color:var(--green-d)}
+  header.hd p{margin:0;color:var(--muted);font-size:.95rem}
+  .tabs{display:flex;gap:8px;margin:22px 0 0;background:#fff;padding:6px;border-radius:14px;
+    border:1px solid var(--line)}
+  .tab{flex:1;padding:12px 8px;text-align:center;border-radius:10px;cursor:pointer;font-weight:600;
+    color:var(--muted);border:none;background:transparent;font-size:.98rem;transition:.15s}
+  .tab.active{background:var(--green);color:#fff}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;margin-top:16px;
+    box-shadow:0 1px 3px rgba(0,0,0,.03)}
+  h2.sec{font-size:1.1rem;margin:0 0 4px;color:var(--green-d)}
+  .hint{color:var(--muted);font-size:.88rem;margin:0 0 18px}
+  label{display:block;font-weight:600;margin:14px 0 6px;font-size:.95rem}
+  .sub{font-weight:400;color:var(--muted);font-size:.82rem}
+  input[type=date],input[type=text],input[type=number],select{
+    width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:1rem;
+    font-family:inherit;background:#fff;color:var(--ink)}
+  input:focus,select:focus{outline:none;border-color:var(--green)}
+  .row{display:flex;gap:12px}.row>div{flex:1}
+  .radio-grp{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+  .radio-grp label{display:flex;align-items:center;gap:7px;font-weight:500;margin:0;
+    padding:10px 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer;flex:1;min-width:140px}
+  .radio-grp input{accent-color:var(--green)}
+  button.go{margin-top:20px;width:100%;padding:14px;background:var(--green);color:#fff;border:none;
+    border-radius:12px;font-size:1.05rem;font-weight:700;cursor:pointer;font-family:inherit}
+  button.go:hover{background:var(--green-d)}
+  .result{margin-top:18px;border-radius:12px;overflow:hidden;display:none}
+  .result.show{display:block}
+  .res-main{background:var(--green-l);padding:18px;text-align:center}
+  .res-main .big{font-size:1.7rem;font-weight:800;color:var(--green-d);margin:2px 0}
+  .res-main .lbl{font-size:.9rem;color:var(--muted)}
+  .res-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line)}
+  .res-grid .cell{background:#fff;padding:14px}
+  .res-grid .cell .k{font-size:.82rem;color:var(--muted)}
+  .res-grid .cell .v{font-size:1.05rem;font-weight:700;margin-top:2px}
+  .countdown{font-size:1rem;font-weight:700;padding:12px;text-align:center;background:#fff}
+  .note{padding:12px 14px;border-radius:10px;font-size:.9rem;margin-top:14px}
+  .note.warn{background:var(--warn-bg);border:1px solid var(--warn-bd);color:var(--warn-ink)}
+  .note.ok{background:var(--ok-bg);border:1px solid var(--ok-bd);color:var(--ok-ink)}
+  .note.bad{background:var(--bad-bg);border:1px solid var(--bad-bd);color:var(--bad-ink)}
+  table.breakdown{width:100%;border-collapse:collapse;margin-top:14px;font-size:.92rem}
+  table.breakdown td{padding:8px 4px;border-bottom:1px solid var(--line)}
+  table.breakdown td:last-child{text-align:right;font-weight:600;white-space:nowrap}
+  table.breakdown tr.total td{border-top:2px solid var(--green);border-bottom:none;
+    font-weight:800;color:var(--green-d);font-size:1rem;padding-top:10px}
+  .disc{font-size:.8rem;color:var(--muted);margin-top:22px;text-align:center;line-height:1.5}
+  .cta{margin-top:16px;text-align:center;background:var(--green-d);color:#fff;padding:16px;border-radius:12px}
+  .cta a{color:#fff;font-weight:700;text-decoration:underline}
+  @media(max-width:520px){.row{flex-direction:column}.res-main .big{font-size:1.4rem}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hd">
+    <h1>เครื่องมือคำนวณ ภ.ง.ด.51 (ภาษีครึ่งปีนิติบุคคล)</h1>
+    <p>คำนวณวันยื่น และประมาณการภาษีที่ต้องจ่าย — ปีภาษี 2569</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="date" onclick="switchTab('date')">📅 คำนวณวันยื่น</button>
+    <button class="tab" data-tab="tax" onclick="switchTab('tax')">🧮 ประมาณการภาษี</button>
+  </div>
+
+  <!-- ========== TAB 1: DATE ========== -->
+  <section id="tab-date" class="card">
+    <h2 class="sec">เครื่องที่ 1 · คำนวณวันที่ต้องยื่น ภ.ง.ด.51</h2>
+    <p class="hint">ภ.ง.ด.51 ต้องยื่นภายใน 2 เดือนนับจากวันสุดท้ายของครึ่งรอบระยะเวลาบัญชี</p>
+
+    <label>รอบระยะเวลาบัญชีของคุณ</label>
+    <div class="radio-grp">
+      <label><input type="radio" name="period" value="cal" checked onchange="togglePeriod()">ปีปฏิทิน (1 ม.ค. – 31 ธ.ค.)</label>
+      <label><input type="radio" name="period" value="custom" onchange="togglePeriod()">กำหนดเอง</label>
+    </div>
+
+    <div id="calRow">
+      <label>ปีบัญชี (พ.ศ.) <span class="sub">ปีที่รอบบัญชีเริ่ม</span></label>
+      <input type="number" id="calYear" value="2569" min="2560" max="2600">
+    </div>
+
+    <div id="customRow" style="display:none">
+      <div class="row">
+        <div>
+          <label>วันเริ่มรอบบัญชี</label>
+          <input type="date" id="startDate" value="2026-01-01">
+        </div>
+        <div>
+          <label>วันสิ้นรอบบัญชี (วันปิดงบ)</label>
+          <input type="date" id="endDate" value="2026-12-31">
+        </div>
+      </div>
+      <p class="hint" style="margin-top:8px">* วันที่เป็น ค.ศ. (เช่น 2026 = พ.ศ. 2569)</p>
+    </div>
+
+    <button class="go" onclick="calcDate()">คำนวณวันยื่น</button>
+
+    <div id="dateResult" class="result">
+      <div class="res-main">
+        <div class="lbl">เส้นตายยื่นออนไลน์ (e-Filing)</div>
+        <div class="big" id="dOnline">—</div>
+        <div class="countdown" id="dCountdown"></div>
+      </div>
+      <div class="res-grid">
+        <div class="cell"><div class="k">วันสุดท้ายของครึ่งรอบบัญชี</div><div class="v" id="dHalf">—</div></div>
+        <div class="cell"><div class="k">เส้นตายยื่นกระดาษ (ที่สรรพากร)</div><div class="v" id="dPaper">—</div></div>
+      </div>
+      <div id="dNote"></div>
+    </div>
+  </section>
+
+  <!-- ========== TAB 2: TAX ========== -->
+  <section id="tab-tax" class="card" style="display:none">
+    <h2 class="sec">เครื่องที่ 2 · ประมาณการภาษีครึ่งปีที่ต้องจ่าย</h2>
+    <p class="hint">คำนวณจาก: ประมาณการกำไรสุทธิทั้งปี ÷ 2 แล้วคูณอัตราภาษี</p>
+
+    <label>ประเภทนิติบุคคล</label>
+    <div class="radio-grp">
+      <label><input type="radio" name="ctype" value="sme" checked>SME (ทุน ≤ 5 ล้าน &amp; รายได้ ≤ 30 ล้าน)</label>
+      <label><input type="radio" name="ctype" value="normal">บริษัททั่วไป (20%)</label>
+    </div>
+
+    <label>ประมาณการกำไรสุทธิ <b>ทั้งปี</b> (บาท) <span class="sub">ทั้งรอบบัญชี 12 เดือน</span></label>
+    <input type="text" inputmode="numeric" id="annualProfit" placeholder="เช่น 1,200,000" oninput="fmt(this)">
+
+    <label>ภาษีถูกหัก ณ ที่จ่าย ในครึ่งปีแรก (บาท) <span class="sub">ถ้ามี — นำมาหักได้</span></label>
+    <input type="text" inputmode="numeric" id="whtHalf" placeholder="เช่น 5,000" oninput="fmt(this)">
+
+    <label>กำไรสุทธิ<b>จริง</b>ของปีก่อน (บาท) <span class="sub">ไม่บังคับ — ใช้เช็ก "เหตุอันสมควร" กันเงินเพิ่ม 20%</span></label>
+    <input type="text" inputmode="numeric" id="prevProfit" placeholder="เช่น 1,000,000" oninput="fmt(this)">
+
+    <button class="go" onclick="calcTax()">คำนวณภาษี</button>
+
+    <div id="taxResult" class="result">
+      <div class="res-main">
+        <div class="lbl">ภาษี ภ.ง.ด.51 ที่ต้องชำระ (สุทธิ)</div>
+        <div class="big" id="tNet">—</div>
+      </div>
+      <table class="breakdown" id="tBreak"></table>
+      <div id="tNote"></div>
+      <div class="cta">
+        ไม่อยากเสี่ยงประมาณการพลาด? <br>
+        <a href="https://www.greenproksp.com/" target="_blank">ให้ Greenpro KSP ช่วยทำบัญชี &amp; ยื่น ภ.ง.ด.51 →</a>
+      </div>
+    </div>
+  </section>
+
+  <p class="disc">
+    เครื่องมือนี้ใช้เพื่อประมาณการเบื้องต้นเท่านั้น อ้างอิงอัตราภาษีและกำหนดเวลาปี 2569<br>
+    การยื่นออนไลน์ขยายเวลา +8 วันตามประกาศกรมสรรพากร (โปรดตรวจสอบประกาศแต่ละปี) ·
+    กรณีบริษัทจดทะเบียน/สถาบันการเงิน ใช้กำไรสุทธิจริงครึ่งปี (มาตรา 67 ทวิ (2))<br>
+    © Greenpro KSP · ข้อมูลอ้างอิง: กรมสรรพากร (rd.go.th)
+  </p>
+</div>
+
+<script>
+/* ---------- helpers ---------- */
+const TH_MONTHS=["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน",
+  "กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
+function thDate(d){return d.getDate()+" "+TH_MONTHS[d.getMonth()]+" "+(d.getFullYear()+543);}
+function fmtNum(n){return n.toLocaleString('en-US',{maximumFractionDigits:2});}
+function baht(n){return fmtNum(Math.round(n*100)/100)+" บาท";}
+function parseNum(id){let v=document.getElementById(id).value.replace(/,/g,'').trim();return v===''?0:parseFloat(v)||0;}
+function fmt(el){let v=el.value.replace(/[^0-9.]/g,'');let p=v.split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');el.value=p.join('.');}
+function isLastDay(d){return new Date(d.getFullYear(),d.getMonth()+1,0).getDate()===d.getDate();}
+function addDays(d,n){let x=new Date(d);x.setDate(x.getDate()+n);return x;}
+
+function switchTab(t){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
+  document.getElementById('tab-date').style.display = t==='date'?'block':'none';
+  document.getElementById('tab-tax').style.display  = t==='tax' ?'block':'none';
+}
+function togglePeriod(){
+  let cal=document.querySelector('input[name=period]:checked').value==='cal';
+  document.getElementById('calRow').style.display=cal?'block':'none';
+  document.getElementById('customRow').style.display=cal?'none':'block';
+}
+
+/* ---------- 1) DATE CALCULATOR ---------- */
+function calcDate(){
+  let start,end;
+  if(document.querySelector('input[name=period]:checked').value==='cal'){
+    let y=parseInt(document.getElementById('calYear').value)-543; // -> ค.ศ.
+    start=new Date(y,0,1); end=new Date(y,11,31);
+  }else{
+    start=new Date(document.getElementById('startDate').value);
+    end=new Date(document.getElementById('endDate').value);
+    if(isNaN(start)||isNaN(end)){alert('กรุณากรอกวันที่ให้ครบ');return;}
+  }
+  const box=document.getElementById('dateResult'), note=document.getElementById('dNote');
+  box.classList.add('show'); note.innerHTML='';
+
+  // ตรวจรอบบัญชีครบ 12 เดือนหรือไม่
+  const days=(end-start)/86400000;
+  if(days < 350){
+    document.getElementById('dOnline').textContent='ไม่ต้องยื่น';
+    document.getElementById('dCountdown').textContent='';
+    document.getElementById('dHalf').textContent='—';
+    document.getElementById('dPaper').textContent='—';
+    note.innerHTML='<div class="note warn">รอบระยะเวลาบัญชีของคุณไม่ครบ 12 เดือน (เช่น บริษัทตั้งใหม่ปีแรก หรือปีสุดท้ายก่อนเลิก) จึง<b>ไม่ต้องยื่น ภ.ง.ด.51</b> — ยื่นเฉพาะ ภ.ง.ด.50 ตอนสิ้นรอบบัญชี</div>';
+    return;
+  }
+
+  // วันสุดท้ายของครึ่งรอบ = วันเริ่ม + 6 เดือน - 1 วัน
+  let half=new Date(start); half.setMonth(half.getMonth()+6); half.setDate(half.getDate()-1);
+
+  // เส้นตายกระดาษ = ครึ่งรอบ + 2 เดือน (ปัดสิ้นเดือนถ้าครึ่งรอบเป็นวันสิ้นเดือน)
+  let paper;
+  if(isLastDay(half)){ paper=new Date(half.getFullYear(),half.getMonth()+3,0); }
+  else{ paper=new Date(half); paper.setMonth(paper.getMonth()+2); }
+
+  // เส้นตายออนไลน์ = +8 วัน
+  let online=addDays(paper,8);
+
+  document.getElementById('dHalf').textContent=thDate(half);
+  document.getElementById('dPaper').textContent=thDate(paper);
+  document.getElementById('dOnline').textContent=thDate(online);
+
+  // นับถอยหลัง
+  let today=new Date(); today.setHours(0,0,0,0);
+  let left=Math.ceil((online-today)/86400000);
+  let cd=document.getElementById('dCountdown');
+  if(left>0){ cd.textContent='⏳ เหลือเวลาอีก '+left+' วัน'; cd.style.color='var(--green-d)';
+    if(left<=15){ note.innerHTML='<div class="note warn">⚠ ใกล้ครบกำหนดแล้ว เหลือ '+left+' วัน — ควรเตรียมยื่นโดยเร็ว</div>'; } }
+  else if(left===0){ cd.textContent='🔔 วันนี้คือวันสุดท้าย!'; cd.style.color='var(--bad-ink)'; }
+  else{ cd.textContent='❌ เลยกำหนดมาแล้ว '+(-left)+' วัน'; cd.style.color='var(--bad-ink)';
+    note.innerHTML='<div class="note bad">เลยกำหนดยื่นแล้ว — ยื่นล่าช้ามีค่าปรับอาญาไม่เกิน 2,000 บาท (ยื่นภายใน 7 วันหลังพ้นกำหนด ปรับ 1,000 บาท) ควรรีบยื่นและปรึกษานักบัญชี</div>'; }
+}
+
+/* ---------- 2) TAX CALCULATOR ---------- */
+function smeTax(base){ // อัตรา SME บนฐานครึ่งปี
+  let t=0;
+  if(base>3000000){ t+=(base-3000000)*0.20; base=3000000; }
+  if(base>300000){ t+=(base-300000)*0.15; }
+  return t; // 300,000 แรก ยกเว้น
+}
+function calcTax(){
+  const annual=parseNum('annualProfit');
+  if(annual<=0){alert('กรุณากรอกประมาณการกำไรสุทธิทั้งปี');return;}
+  const wht=parseNum('whtHalf');
+  const prev=parseNum('prevProfit');
+  const sme=document.querySelector('input[name=ctype]:checked').value==='sme';
+
+  const halfBase=annual/2;              // ฐานครึ่งปี
+  let tax= sme ? smeTax(halfBase) : halfBase*0.20;
+  let net=Math.max(0, tax-wht);
+
+  document.getElementById('tNet').textContent=baht(net);
+
+  // breakdown
+  let rateTxt = sme ? 'อัตรา SME (0% / 15% / 20%)' : 'อัตราคงที่ 20%';
+  let html='';
+  html+='<tr><td>ประมาณการกำไรสุทธิทั้งปี</td><td>'+baht(annual)+'</td></tr>';
+  html+='<tr><td>กึ่งหนึ่งของประมาณการ (÷ 2)</td><td>'+baht(halfBase)+'</td></tr>';
+  html+='<tr><td>ภาษีคำนวณได้ ('+rateTxt+')</td><td>'+baht(tax)+'</td></tr>';
+  if(wht>0) html+='<tr><td>หัก: ภาษีถูกหัก ณ ที่จ่าย</td><td>− '+baht(wht)+'</td></tr>';
+  html+='<tr class="total"><td>ภาษี ภ.ง.ด.51 ที่ต้องชำระ</td><td>'+baht(net)+'</td></tr>';
+  document.getElementById('tBreak').innerHTML=html;
+
+  // เหตุอันสมควร / เงินเพิ่ม 20%
+  let note=document.getElementById('tNote'); note.innerHTML='';
+  if(sme && halfBase<=300000){
+    note.innerHTML+='<div class="note ok">✓ ฐานครึ่งปีไม่เกิน 300,000 บาท จึงได้รับยกเว้นภาษี (ภาษี = 0) แต่<b>ยังต้องยื่นแบบ ภ.ง.ด.51</b></div>';
+  }
+  if(prev>0){
+    if(annual>=prev){
+      note.innerHTML+='<div class="note ok">✓ ประมาณการทั้งปี ('+fmtNum(annual)+') ≥ กำไรจริงปีก่อน ('+fmtNum(prev)+') — ถือว่ามี<b>เหตุอันสมควร</b>ตาม ป.50/2537 ปลอดภัยจากเงินเพิ่ม 20%</div>';
+    }else{
+      let gap=((prev-annual)/prev*100);
+      let cls = gap>25 ? 'bad':'warn';
+      note.innerHTML+='<div class="note '+cls+'">⚠ ประมาณการทั้งปีต่ำกว่ากำไรจริงปีก่อน '+gap.toFixed(1)+'% — หากกำไรจริงสิ้นปีสูงกว่าประมาณการ<b>เกิน 25%</b> โดยไม่มีเหตุอันสมควร เสี่ยงโดน<b>เงินเพิ่ม 20%</b> ของภาษีที่ชำระขาด<br>แนะนำประมาณการอย่างน้อย = กำไรปีก่อน ('+fmtNum(prev)+' บาท)</div>';
+    }
+  }else{
+    note.innerHTML+='<div class="note warn">💡 กรอก "กำไรจริงปีก่อน" เพื่อเช็กว่าประมาณการของคุณปลอดภัยจากเงินเพิ่ม 20% หรือไม่ (กฎ: ประมาณการต่ำกว่าจริงเกิน 25% โดยไม่มีเหตุอันสมควร = โดนเงินเพิ่ม)</div>';
+  }
+  document.getElementById('taxResult').classList.add('show');
+}
+</script>
+</body>
+</html>
