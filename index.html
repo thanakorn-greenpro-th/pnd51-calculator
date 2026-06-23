@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>เครื่องมือคำนวณ ภ.ง.ด.51 — วันยื่น + ประมาณการภาษีครึ่งปี | Greenpro KSP</title>
+<title>เครื่องมือคำนวณ ภ.ง.ด.51 — วันยื่น + ประเมินภาษีครึ่งปี | Greenpro KSP</title>
 <style>
   :root{
     --green:#1a7a4c; --green-d:#13603b; --green-l:#e7f4ec;
@@ -39,6 +39,7 @@
   .radio-grp label{display:flex;align-items:center;gap:7px;font-weight:500;margin:0;
     padding:10px 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer;flex:1;min-width:140px}
   .radio-grp input{accent-color:var(--green)}
+  .box{background:#fafdfb;border:1px solid var(--line);border-radius:12px;padding:4px 16px 16px;margin-top:10px}
   button.go{margin-top:20px;width:100%;padding:14px;background:var(--green);color:#fff;border:none;
     border-radius:12px;font-size:1.05rem;font-weight:700;cursor:pointer;font-family:inherit}
   button.go:hover{background:var(--green-d)}
@@ -61,22 +62,29 @@
   table.breakdown td:last-child{text-align:right;font-weight:600;white-space:nowrap}
   table.breakdown tr.total td{border-top:2px solid var(--green);border-bottom:none;
     font-weight:800;color:var(--green-d);font-size:1rem;padding-top:10px}
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .opt{border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+  .opt.risk{border-color:var(--warn-bd);background:var(--warn-bg)}
+  .opt.safe{border-color:var(--ok-bd);background:var(--ok-bg)}
+  .opt .ot{font-size:.82rem;color:var(--muted)}
+  .opt .ov{font-size:1.25rem;font-weight:800;margin:4px 0}
+  .opt .od{font-size:.8rem}
   .disc{font-size:.8rem;color:var(--muted);margin-top:22px;text-align:center;line-height:1.5}
   .cta{margin-top:16px;text-align:center;background:var(--green-d);color:#fff;padding:16px;border-radius:12px}
   .cta a{color:#fff;font-weight:700;text-decoration:underline}
-  @media(max-width:520px){.row{flex-direction:column}.res-main .big{font-size:1.4rem}}
+  @media(max-width:520px){.row{flex-direction:column}.res-main .big{font-size:1.4rem}.compare{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="hd">
     <h1>เครื่องมือคำนวณ ภ.ง.ด.51 (ภาษีครึ่งปีนิติบุคคล)</h1>
-    <p>คำนวณวันยื่น และประมาณการภาษีที่ต้องจ่าย — ปีภาษี 2569</p>
+    <p>คำนวณวันยื่น และประเมินภาษีที่ต้องจ่าย — ปีภาษี 2569</p>
   </header>
 
   <div class="tabs">
     <button class="tab active" data-tab="date" onclick="switchTab('date')">📅 คำนวณวันยื่น</button>
-    <button class="tab" data-tab="tax" onclick="switchTab('tax')">🧮 ประมาณการภาษี</button>
+    <button class="tab" data-tab="tax" onclick="switchTab('tax')">🧮 ประเมินภาษี</button>
   </div>
 
   <!-- ========== TAB 1: DATE ========== -->
@@ -127,17 +135,48 @@
 
   <!-- ========== TAB 2: TAX ========== -->
   <section id="tab-tax" class="card" style="display:none">
-    <h2 class="sec">เครื่องที่ 2 · ประมาณการภาษีครึ่งปีที่ต้องจ่าย</h2>
+    <h2 class="sec">เครื่องที่ 2 · ประเมินภาษีครึ่งปีที่ต้องจ่าย</h2>
     <p class="hint">คำนวณจาก: ประมาณการกำไรสุทธิทั้งปี ÷ 2 แล้วคูณอัตราภาษี</p>
+
+    <label>วิธีหาประมาณการกำไรทั้งปี</label>
+    <div class="radio-grp">
+      <label><input type="radio" name="emode" value="direct" checked onchange="toggleEmode()">กรอกประมาณการเอง</label>
+      <label><input type="radio" name="emode" value="project" onchange="toggleEmode()">ประเมินจากผลจริง 6 เดือน</label>
+    </div>
+
+    <!-- โหมด A: กรอกเอง -->
+    <div id="directBox">
+      <label>ประมาณการกำไรสุทธิ <b>ทั้งปี</b> (บาท)</label>
+      <input type="text" inputmode="numeric" id="annualProfit" placeholder="เช่น 1,200,000" oninput="fmt(this)">
+    </div>
+
+    <!-- โหมด B: ประเมินจากผล 6 เดือน -->
+    <div id="projectBox" class="box" style="display:none">
+      <label>กำไรสุทธิ<b>จริง</b> 6 เดือนแรก (บาท)</label>
+      <input type="text" inputmode="numeric" id="h1Profit" placeholder="เช่น 700,000" oninput="fmt(this)">
+
+      <label>แนวโน้มครึ่งปีหลัง</label>
+      <select id="outlook" onchange="toggleOutlook()">
+        <option value="flat">เท่าครึ่งปีแรก (ประมาณการ × 2)</option>
+        <option value="pct">โต/ลด เป็น % จากครึ่งแรก</option>
+        <option value="manual">กรอกกำไรครึ่งปีหลังเอง</option>
+      </select>
+
+      <div id="pctBox" style="display:none">
+        <label>ครึ่งปีหลังเปลี่ยนแปลง (%) <span class="sub">โตใส่บวก ลดใส่ลบ เช่น 15 หรือ -10</span></label>
+        <input type="number" id="h2pct" placeholder="เช่น 15" step="1">
+      </div>
+      <div id="manualBox" style="display:none">
+        <label>กำไรสุทธิครึ่งปีหลัง (คาดการณ์) (บาท)</label>
+        <input type="text" inputmode="numeric" id="h2Profit" placeholder="เช่น 800,000" oninput="fmt(this)">
+      </div>
+    </div>
 
     <label>ประเภทนิติบุคคล</label>
     <div class="radio-grp">
       <label><input type="radio" name="ctype" value="sme" checked>SME (ทุน ≤ 5 ล้าน &amp; รายได้ ≤ 30 ล้าน)</label>
       <label><input type="radio" name="ctype" value="normal">บริษัททั่วไป (20%)</label>
     </div>
-
-    <label>ประมาณการกำไรสุทธิ <b>ทั้งปี</b> (บาท) <span class="sub">ทั้งรอบบัญชี 12 เดือน</span></label>
-    <input type="text" inputmode="numeric" id="annualProfit" placeholder="เช่น 1,200,000" oninput="fmt(this)">
 
     <label>ภาษีถูกหัก ณ ที่จ่าย ในครึ่งปีแรก (บาท) <span class="sub">ถ้ามี — นำมาหักได้</span></label>
     <input type="text" inputmode="numeric" id="whtHalf" placeholder="เช่น 5,000" oninput="fmt(this)">
@@ -191,12 +230,22 @@ function togglePeriod(){
   document.getElementById('calRow').style.display=cal?'block':'none';
   document.getElementById('customRow').style.display=cal?'none':'block';
 }
+function toggleEmode(){
+  let proj=document.querySelector('input[name=emode]:checked').value==='project';
+  document.getElementById('directBox').style.display=proj?'none':'block';
+  document.getElementById('projectBox').style.display=proj?'block':'none';
+}
+function toggleOutlook(){
+  let v=document.getElementById('outlook').value;
+  document.getElementById('pctBox').style.display    = v==='pct'?'block':'none';
+  document.getElementById('manualBox').style.display = v==='manual'?'block':'none';
+}
 
 /* ---------- 1) DATE CALCULATOR ---------- */
 function calcDate(){
   let start,end;
   if(document.querySelector('input[name=period]:checked').value==='cal'){
-    let y=parseInt(document.getElementById('calYear').value)-543; // -> ค.ศ.
+    let y=parseInt(document.getElementById('calYear').value)-543;
     start=new Date(y,0,1); end=new Date(y,11,31);
   }else{
     start=new Date(document.getElementById('startDate').value);
@@ -206,7 +255,6 @@ function calcDate(){
   const box=document.getElementById('dateResult'), note=document.getElementById('dNote');
   box.classList.add('show'); note.innerHTML='';
 
-  // ตรวจรอบบัญชีครบ 12 เดือนหรือไม่
   const days=(end-start)/86400000;
   if(days < 350){
     document.getElementById('dOnline').textContent='ไม่ต้องยื่น';
@@ -217,22 +265,16 @@ function calcDate(){
     return;
   }
 
-  // วันสุดท้ายของครึ่งรอบ = วันเริ่ม + 6 เดือน - 1 วัน
   let half=new Date(start); half.setMonth(half.getMonth()+6); half.setDate(half.getDate()-1);
-
-  // เส้นตายกระดาษ = ครึ่งรอบ + 2 เดือน (ปัดสิ้นเดือนถ้าครึ่งรอบเป็นวันสิ้นเดือน)
   let paper;
   if(isLastDay(half)){ paper=new Date(half.getFullYear(),half.getMonth()+3,0); }
   else{ paper=new Date(half); paper.setMonth(paper.getMonth()+2); }
-
-  // เส้นตายออนไลน์ = +8 วัน
   let online=addDays(paper,8);
 
   document.getElementById('dHalf').textContent=thDate(half);
   document.getElementById('dPaper').textContent=thDate(paper);
   document.getElementById('dOnline').textContent=thDate(online);
 
-  // นับถอยหลัง
   let today=new Date(); today.setHours(0,0,0,0);
   let left=Math.ceil((online-today)/86400000);
   let cd=document.getElementById('dCountdown');
@@ -243,29 +285,47 @@ function calcDate(){
     note.innerHTML='<div class="note bad">เลยกำหนดยื่นแล้ว — ยื่นล่าช้ามีค่าปรับอาญาไม่เกิน 2,000 บาท (ยื่นภายใน 7 วันหลังพ้นกำหนด ปรับ 1,000 บาท) ควรรีบยื่นและปรึกษานักบัญชี</div>'; }
 }
 
-/* ---------- 2) TAX CALCULATOR ---------- */
+/* ---------- 2) TAX ESTIMATOR ---------- */
 function smeTax(base){ // อัตรา SME บนฐานครึ่งปี
   let t=0;
   if(base>3000000){ t+=(base-3000000)*0.20; base=3000000; }
   if(base>300000){ t+=(base-300000)*0.15; }
-  return t; // 300,000 แรก ยกเว้น
+  return t;
 }
+function taxOf(annual,sme){ let h=annual/2; return sme?smeTax(h):h*0.20; }
+
+function getAnnual(){
+  if(document.querySelector('input[name=emode]:checked').value==='direct'){
+    return {annual:parseNum('annualProfit'), src:'กรอกประมาณการทั้งปีเอง', h1:null,h2:null};
+  }
+  let h1=parseNum('h1Profit');
+  let v=document.getElementById('outlook').value, h2=h1, label='';
+  if(v==='flat'){ h2=h1; label='ครึ่งหลังเท่าครึ่งแรก (× 2)'; }
+  else if(v==='pct'){ let p=parseFloat(document.getElementById('h2pct').value)||0; h2=h1*(1+p/100); label='ครึ่งหลัง '+(p>=0?'+':'')+p+'% จากครึ่งแรก'; }
+  else { h2=parseNum('h2Profit'); label='กรอกครึ่งหลังเอง'; }
+  return {annual:h1+h2, src:'ประเมินจากผลจริง 6 เดือน ('+label+')', h1:h1, h2:h2};
+}
+
 function calcTax(){
-  const annual=parseNum('annualProfit');
-  if(annual<=0){alert('กรุณากรอกประมาณการกำไรสุทธิทั้งปี');return;}
+  const g=getAnnual();
+  const annual=g.annual;
+  if(annual<=0){alert('กรุณากรอกตัวเลขกำไรให้ครบ');return;}
   const wht=parseNum('whtHalf');
   const prev=parseNum('prevProfit');
   const sme=document.querySelector('input[name=ctype]:checked').value==='sme';
 
-  const halfBase=annual/2;              // ฐานครึ่งปี
-  let tax= sme ? smeTax(halfBase) : halfBase*0.20;
+  const halfBase=annual/2;
+  let tax=taxOf(annual,sme);
   let net=Math.max(0, tax-wht);
 
   document.getElementById('tNet').textContent=baht(net);
 
-  // breakdown
   let rateTxt = sme ? 'อัตรา SME (0% / 15% / 20%)' : 'อัตราคงที่ 20%';
   let html='';
+  if(g.h1!==null){
+    html+='<tr><td>กำไรจริง 6 เดือนแรก</td><td>'+baht(g.h1)+'</td></tr>';
+    html+='<tr><td>คาดการณ์ครึ่งปีหลัง</td><td>'+baht(g.h2)+'</td></tr>';
+  }
   html+='<tr><td>ประมาณการกำไรสุทธิทั้งปี</td><td>'+baht(annual)+'</td></tr>';
   html+='<tr><td>กึ่งหนึ่งของประมาณการ (÷ 2)</td><td>'+baht(halfBase)+'</td></tr>';
   html+='<tr><td>ภาษีคำนวณได้ ('+rateTxt+')</td><td>'+baht(tax)+'</td></tr>';
@@ -273,21 +333,28 @@ function calcTax(){
   html+='<tr class="total"><td>ภาษี ภ.ง.ด.51 ที่ต้องชำระ</td><td>'+baht(net)+'</td></tr>';
   document.getElementById('tBreak').innerHTML=html;
 
-  // เหตุอันสมควร / เงินเพิ่ม 20%
   let note=document.getElementById('tNote'); note.innerHTML='';
+  note.innerHTML+='<div class="note ok" style="background:#f0f7f3;border-color:var(--line);color:var(--muted)">ที่มาประมาณการ: '+g.src+'</div>';
+
   if(sme && halfBase<=300000){
     note.innerHTML+='<div class="note ok">✓ ฐานครึ่งปีไม่เกิน 300,000 บาท จึงได้รับยกเว้นภาษี (ภาษี = 0) แต่<b>ยังต้องยื่นแบบ ภ.ง.ด.51</b></div>';
   }
+
   if(prev>0){
     if(annual>=prev){
       note.innerHTML+='<div class="note ok">✓ ประมาณการทั้งปี ('+fmtNum(annual)+') ≥ กำไรจริงปีก่อน ('+fmtNum(prev)+') — ถือว่ามี<b>เหตุอันสมควร</b>ตาม ป.50/2537 ปลอดภัยจากเงินเพิ่ม 20%</div>';
     }else{
       let gap=((prev-annual)/prev*100);
-      let cls = gap>25 ? 'bad':'warn';
-      note.innerHTML+='<div class="note '+cls+'">⚠ ประมาณการทั้งปีต่ำกว่ากำไรจริงปีก่อน '+gap.toFixed(1)+'% — หากกำไรจริงสิ้นปีสูงกว่าประมาณการ<b>เกิน 25%</b> โดยไม่มีเหตุอันสมควร เสี่ยงโดน<b>เงินเพิ่ม 20%</b> ของภาษีที่ชำระขาด<br>แนะนำประมาณการอย่างน้อย = กำไรปีก่อน ('+fmtNum(prev)+' บาท)</div>';
+      let netSafe=Math.max(0, taxOf(prev,sme)-wht);
+      note.innerHTML+='<div class="note warn">⚠ ประมาณการทั้งปีต่ำกว่ากำไรจริงปีก่อน '+gap.toFixed(1)+'% — หากกำไรจริงสิ้นปีสูงกว่าประมาณการ<b>เกิน 25%</b> โดยไม่มีเหตุอันสมควร เสี่ยงโดน<b>เงินเพิ่ม 20%</b> ของภาษีที่ขาด</div>';
+      note.innerHTML+='<div class="compare">'+
+        '<div class="opt risk"><div class="ot">จ่ายตามประมาณการ</div><div class="ov">'+baht(net)+'</div><div class="od">จ่ายน้อยกว่า แต่<b>เสี่ยงเงินเพิ่ม</b></div></div>'+
+        '<div class="opt safe"><div class="ot">ประมาณการ = กำไรปีก่อน</div><div class="ov">'+baht(netSafe)+'</div><div class="od">จ่ายมากกว่า แต่<b>ปลอดภัย</b> (เหตุอันสมควร)</div></div>'+
+        '</div>';
+      note.innerHTML+='<div class="note ok" style="margin-top:10px">💡 แนะนำตั้งประมาณการอย่างน้อย = กำไรปีก่อน ('+fmtNum(prev)+' บาท) เพื่อปลอดภัยจากเงินเพิ่ม</div>';
     }
   }else{
-    note.innerHTML+='<div class="note warn">💡 กรอก "กำไรจริงปีก่อน" เพื่อเช็กว่าประมาณการของคุณปลอดภัยจากเงินเพิ่ม 20% หรือไม่ (กฎ: ประมาณการต่ำกว่าจริงเกิน 25% โดยไม่มีเหตุอันสมควร = โดนเงินเพิ่ม)</div>';
+    note.innerHTML+='<div class="note warn">💡 กรอก "กำไรจริงปีก่อน" เพื่อให้ระบบเช็กว่าประมาณการปลอดภัยจากเงินเพิ่ม 20% หรือไม่ และแนะนำตัวเลขที่ปลอดภัยให้</div>';
   }
   document.getElementById('taxResult').classList.add('show');
 }
